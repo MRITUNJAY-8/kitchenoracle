@@ -1,0 +1,102 @@
+/* KitchenOracle visual effects. Everything here only works while <html> has the class "fx",
+   so switching effects off (or a failed script) always leaves the plain, readable page. */
+@property --ang { syntax:"<angle>"; inherits:false; initial-value:0deg; }
+#fxCanvas, .fx-aurora, #fxBar, #fxGlow { display:none; }
+.hero-orb, .ribbon { display:none; }
+#fxToggle { box-shadow:none; cursor:pointer; font-size:13px; padding:8px 14px; border-radius:99px; background:rgba(255,255,255,.06); border:1px solid var(--line); color:var(--ink); font-weight:600; }
+#fxToggle:hover { background:rgba(139,108,255,.18); transform:none; }
+
+.fx { scroll-behavior:smooth; }
+.fx #plan, .fx #proof, .fx #own { scroll-margin-top:70px; }
+.fx main { overflow-x:clip; } /* cards that slide in must not widen the page */
+
+/* ---- background layers ---- */
+.fx #fxCanvas { display:block; position:fixed; inset:0; width:100%; height:100%; z-index:-1; pointer-events:none; }
+.fx .fx-aurora { display:block; position:fixed; inset:0; z-index:-2; overflow:hidden; pointer-events:none; }
+.fx-aurora i { position:absolute; width:70vmax; height:70vmax; border-radius:50%; opacity:.55; }
+.fx-aurora i:nth-child(1) { left:-25vmax; top:-30vmax; background:radial-gradient(circle,rgba(139,108,255,.42),transparent 62%); animation:drift1 24s ease-in-out infinite; }
+.fx-aurora i:nth-child(2) { right:-28vmax; top:10vmax; background:radial-gradient(circle,rgba(255,94,158,.30),transparent 62%); animation:drift2 30s ease-in-out infinite; }
+.fx-aurora i:nth-child(3) { left:10vmax; bottom:-40vmax; background:radial-gradient(circle,rgba(45,212,191,.32),transparent 62%); animation:drift3 27s ease-in-out infinite; }
+@keyframes drift1 { 50% { transform:translate(28vw,18vh) scale(1.25); } }
+@keyframes drift2 { 50% { transform:translate(-30vw,-12vh) scale(1.15); } }
+@keyframes drift3 { 50% { transform:translate(22vw,-24vh) scale(1.3); } }
+.fx #fxBar { display:block; position:fixed; left:0; top:0; height:3px; width:100%; z-index:60; transform-origin:0 50%; transform:scaleX(0); pointer-events:none;
+  background:linear-gradient(90deg,#8b6cff,#5b8cff,#2dd4bf,#ffcf7a,#ff5e9e); box-shadow:0 0 14px rgba(139,108,255,.9); }
+@media (hover:hover) and (pointer:fine) {
+  .fx #fxGlow { display:block; position:fixed; left:-260px; top:-260px; width:520px; height:520px; z-index:-1; pointer-events:none; border-radius:50%;
+    background:radial-gradient(circle,rgba(139,108,255,.20),rgba(45,212,191,.07) 45%,transparent 68%); }
+}
+
+/* ---- hero ---- */
+.fx .hero-orb { display:block; height:400px; cursor:pointer; touch-action:pan-y; }
+.fx .hero { grid-template-columns:1.1fr 1fr; padding-top:10px; }
+.fx .hero .stats { grid-column:1/-1; grid-template-columns:repeat(5,1fr); }
+.fx .hero .stat.wide { grid-column:auto; }
+.fx .hero h1 { font-size:60px; }
+.fx .hero > div:first-child > * { animation:rise .9s cubic-bezier(.2,.8,.2,1) backwards; }
+.fx .hero > div:first-child > :nth-child(2) { animation-delay:.12s; }
+.fx .hero > div:first-child > :nth-child(3) { animation-delay:.24s; }
+.fx .hero > div:first-child > :nth-child(4) { animation-delay:.36s; }
+@keyframes rise { from { opacity:0; transform:translateY(40px); } }
+.fx .hero h1 .grad, .fx header h1 .grad { background-image:linear-gradient(90deg,#a993ff,#ff9ec4,#ffcf7a,#5eead4,#7aa8ff,#a993ff); background-size:300% 100%; animation:flow 9s linear infinite; }
+@keyframes flow { to { background-position:-300% 0; } }
+@media (max-width:900px) {
+  .fx .hero { grid-template-columns:minmax(0,1fr); } .fx .hero h1 { font-size:40px; } .fx .hero-orb { height:270px; }
+  .fx .hero .stats { grid-template-columns:1fr 1fr; } .fx .hero .stat.wide { grid-column:1/-1; }
+}
+.fx .orb { filter:drop-shadow(0 0 10px rgba(169,147,255,.9)); }
+
+/* ---- ribbon that slides as you scroll ---- */
+.fx .ribbon { display:block; overflow:hidden; margin:4px 0 26px; padding:12px 0; border-block:1px solid var(--line); background:linear-gradient(90deg,rgba(139,108,255,.14),rgba(255,94,158,.12),rgba(255,207,122,.12),rgba(45,212,191,.14)); }
+.ribbon div { white-space:nowrap; width:max-content; font-family:var(--head); font-weight:700; font-size:18px; will-change:transform; }
+.ribbon span { margin:0 18px; } .ribbon span:nth-child(4n+1) { color:#c4b5ff; } .ribbon span:nth-child(4n+2) { color:#ffcf7a; } .ribbon span:nth-child(4n+3) { color:#5eead4; } .ribbon span:nth-child(4n) { color:#ff9ec4; }
+
+/* ---- cards: scroll reveal, colour border, scan light ---- */
+.fx .card, .fx .stat { backdrop-filter:none; -webkit-backdrop-filter:none; }
+.fx .card { background:rgba(14,19,42,.88); }
+.fx .card:not(.controls) { position:relative; }
+.fx .stat, .fx .kpi, .fx .ex { position:relative; }
+@media not all and (min-height:1000px) and (min-width:1100px) { .fx .controls { position:relative; } }
+@media (max-width:1000px) { .fx #caption { position:relative; } }
+.fx .rv { opacity:0; transition:opacity .8s ease, transform .9s cubic-bezier(.2,.8,.2,1); }
+.fx .rv.up { transform:translateY(60px) scale(.96); } .fx .rv.left { transform:translateX(-70px) rotate(-1.2deg); } .fx .rv.right { transform:translateX(70px) rotate(1.2deg); }
+.fx .rv.zoom { transform:scale(.88); } .fx .rv.flip { transform:perspective(1100px) rotateX(16deg) translateY(50px); }
+.fx .rv.in { opacity:1; transform:none; }
+.fx .card::before, .fx .stat::before { content:""; position:absolute; inset:-1px; border-radius:inherit; padding:1.5px; pointer-events:none; opacity:0; transition:opacity .4s;
+  background:conic-gradient(from var(--ang),#8b6cff,#5b8cff,#2dd4bf,#ffcf7a,#ff5e9e,#8b6cff);
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0); -webkit-mask-composite:xor; mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0); }
+.fx .card:hover::before, .fx .stat:hover::before, .fx .stat.hl::before, .fx #itemDetail::before, .fx #caption::before { opacity:.9; animation:spin 5s linear infinite; }
+@keyframes spin { to { --ang:360deg; } }
+.fx .card.flash::after { content:""; position:absolute; inset:0; border-radius:inherit; pointer-events:none;
+  background:linear-gradient(100deg,transparent 35%,rgba(169,147,255,.20) 47%,rgba(94,234,212,.24) 52%,transparent 64%) no-repeat; background-size:250% 100%; animation:scan 1.1s ease-out both; }
+@keyframes scan { from { background-position:130% 0; } to { background-position:-60% 0; opacity:0; } }
+
+/* things inside a card arrive one after another */
+.fx .rv.in .kpi, .fx .rv.in .alert, .fx .rv.in .chip, .fx .rv.in .ex { animation:pop .6s cubic-bezier(.2,1.3,.4,1) backwards; }
+.fx .rv.in :is(.kpi,.alert,.chip,.ex):nth-child(2) { animation-delay:.08s; } .fx .rv.in :is(.kpi,.alert,.chip,.ex):nth-child(3) { animation-delay:.16s; }
+.fx .rv.in :is(.kpi,.alert,.chip,.ex):nth-child(4) { animation-delay:.24s; } .fx .rv.in :is(.kpi,.alert,.chip,.ex):nth-child(5) { animation-delay:.32s; }
+.fx .rv.in :is(.kpi,.alert,.chip,.ex):nth-child(n+6) { animation-delay:.4s; }
+@keyframes pop { from { opacity:0; transform:translateY(18px) scale(.92); } }
+.fx .rv.in table tr:not(:first-child) { animation:rowIn .5s ease-out backwards; }
+.fx .rv.in table tr:nth-child(2) { animation-delay:.05s; } .fx .rv.in table tr:nth-child(3) { animation-delay:.1s; } .fx .rv.in table tr:nth-child(4) { animation-delay:.15s; }
+.fx .rv.in table tr:nth-child(5) { animation-delay:.2s; } .fx .rv.in table tr:nth-child(6) { animation-delay:.25s; } .fx .rv.in table tr:nth-child(n+7) { animation-delay:.3s; }
+@keyframes rowIn { from { opacity:0; transform:translateX(-24px); } }
+
+/* ---- small touches ---- */
+.fx .stat, .fx .kpi, .fx .ex { transition:transform .18s ease-out, box-shadow .3s; }
+.fx .stat:hover, .fx .kpi:hover, .fx .ex:hover { box-shadow:0 14px 40px rgba(139,108,255,.28); }
+.fx .kpi::after { content:""; position:absolute; left:14px; right:14px; bottom:0; height:2px; border-radius:2px; background:linear-gradient(90deg,#8b6cff,#2dd4bf,#ffcf7a,#ff5e9e,#8b6cff); background-size:300% 100%; animation:flow 7s linear infinite; }
+.fx #go, .fx #next, .fx .btn-cta { background-image:linear-gradient(105deg,transparent 40%,rgba(255,255,255,.5) 50%,transparent 60%),linear-gradient(90deg,#8b6cff,#5b8cff); background-size:300% 100%,100% 100%; background-repeat:no-repeat; animation:shine 4s ease-in-out infinite; }
+@keyframes shine { 0% { background-position:130% 0,0 0; } 40%,100% { background-position:-40% 0,0 0; } }
+.fx .badge.HIGH { animation:pulse 1.8s ease-in-out infinite; }
+@keyframes pulse { 50% { box-shadow:0 0 36px rgba(255,93,108,.95); } }
+.fx #specialDay { background-image:linear-gradient(90deg,rgba(255,181,71,.22),rgba(255,93,160,.20),rgba(139,108,255,.22),rgba(255,181,71,.22)); background-size:300% 100%; animation:flow 10s linear infinite; }
+.fx-spark { position:fixed; z-index:70; width:8px; height:8px; margin:-4px; border-radius:50%; pointer-events:none; }
+
+/* ---- diagram on the "How it works" page ---- */
+.fx #diagram line, .fx #diagram path[marker-end] { stroke:#a993ff; stroke-dasharray:7 6; animation:dash 1s linear infinite; }
+.fx #diagram > rect { animation:dash 2.4s linear infinite; }
+@keyframes dash { to { stroke-dashoffset:-26; } }
+.fx .dim .step.on > rect:first-of-type { animation:glow 1.8s ease-in-out infinite; }
+@keyframes glow { 50% { stroke-width:4; } }
+@media print { .fx .rv { opacity:1; transform:none; } #fxCanvas, .fx-aurora, #fxBar, #fxGlow { display:none !important; } }

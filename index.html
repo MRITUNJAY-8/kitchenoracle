@@ -1,0 +1,311 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KitchenOracle: restaurant rush and prep planner</title>
+<meta name="description" content="Predict busy periods and see how much of each dish to prepare. Free, runs in your browser, no login.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Ccircle cx='20' cy='17' r='14' fill='%23a993ff'/%3E%3Ccircle cx='15' cy='12' r='3.5' fill='%23fff'/%3E%3Cpath d='M9 31h22l-3 6H12z' fill='%23ffb547'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Sora:wght@600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  :root { --bg:#070b1a; --card:rgba(18,24,50,.72); --card2:#121833; --ink:#e8ecff; --muted:#98a2c8; --line:rgba(255,255,255,.09);
+          --red:#ff5d6c; --amber:#ffb547; --green:#34d399; --blue:#5b8cff; --violet:#8b6cff; --teal:#2dd4bf;
+          --shadow:0 10px 40px rgba(0,0,0,.35); --head:"Sora", "Inter", system-ui, sans-serif; }
+  * { box-sizing: border-box; }
+  html { color-scheme: dark; }
+  body { margin:0; font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif; color:var(--ink); background:var(--bg);
+         background-image: radial-gradient(900px 500px at 10% -10%, rgba(139,108,255,.28), transparent 60%),
+                           radial-gradient(700px 420px at 95% 5%, rgba(255,181,71,.16), transparent 60%),
+                           radial-gradient(800px 600px at 50% 110%, rgba(45,212,191,.10), transparent 60%);
+         background-attachment: fixed; min-height:100vh; }
+  a { color:inherit; }
+  /* ---------- top bar + hero ---------- */
+  .topbar { max-width:1240px; margin:0 auto; padding:18px 20px; display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; }
+  .brand { display:flex; align-items:center; gap:12px; text-decoration:none; }
+  .brand b { font-family:var(--head); font-size:22px; letter-spacing:-.4px; }
+  .brand b span { background:linear-gradient(90deg,#c4b5ff,#ffcf7a); -webkit-background-clip:text; background-clip:text; color:transparent; }
+  .nav { display:flex; gap:8px; flex-wrap:wrap; }
+  .pill { background:rgba(255,255,255,.06); border:1px solid var(--line); padding:8px 14px; border-radius:99px; font-size:13px; white-space:nowrap; text-decoration:none; color:var(--ink); font-weight:600; transition:background .2s, border-color .2s; }
+  a.pill:hover { background:rgba(139,108,255,.18); border-color:rgba(139,108,255,.5); }
+  .hero { max-width:1240px; margin:0 auto; padding:26px 20px 30px; display:grid; grid-template-columns:1.2fr 1fr; gap:28px; align-items:center; }
+  .eyebrow { display:inline-flex; gap:8px; align-items:center; font-size:12px; font-weight:700; letter-spacing:.8px; text-transform:uppercase; color:#c4b5ff; background:rgba(139,108,255,.14); border:1px solid rgba(139,108,255,.35); padding:6px 12px; border-radius:99px; }
+  .hero h1 { font-family:var(--head); font-size:52px; line-height:1.05; letter-spacing:-1.5px; margin:16px 0 14px; }
+  .hero h1 .grad { background:linear-gradient(90deg,#a993ff 0%,#ff9ec4 50%,#ffcf7a 100%); -webkit-background-clip:text; background-clip:text; color:transparent; }
+  .hero p { color:var(--muted); font-size:17px; line-height:1.6; margin:0; max-width:560px; }
+  .hero .cta { display:flex; gap:10px; margin-top:22px; flex-wrap:wrap; }
+  .btn-cta { background:linear-gradient(90deg,#8b6cff,#5b8cff); color:#fff; text-decoration:none; font-weight:700; padding:12px 20px; border-radius:12px; box-shadow:0 8px 24px rgba(139,108,255,.35); }
+  .btn-ghost { color:var(--ink); text-decoration:none; font-weight:700; padding:12px 20px; border-radius:12px; border:1px solid var(--line); background:rgba(255,255,255,.04); }
+  .stats { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  .stat { background:var(--card); border:1px solid var(--line); border-radius:18px; padding:18px; backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px); }
+  #sampleTag { grid-column:1/-1; font-size:13px; line-height:1.5; max-width:none; } #sampleTag a { color:#ffcf7a; }
+  .stat.wide { grid-column:1/-1; }
+  .stat .n { font-family:var(--head); font-size:34px; font-weight:800; letter-spacing:-1px; }
+  .stat .t { color:var(--muted); font-size:13px; margin-top:2px; }
+  .stat.hl { background:linear-gradient(140deg,rgba(52,211,153,.22),rgba(18,24,50,.7)); border-color:rgba(52,211,153,.35); }
+  .stat.hl .n { color:#6ee7b7; }
+  @media (max-width:900px) { .hero { grid-template-columns:1fr; } .hero h1 { font-size:38px; } }
+  /* ---------- layout ---------- */
+  main { max-width:1240px; margin:0 auto; padding:6px 20px 40px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:20px; padding:20px; margin-bottom:18px; box-shadow:var(--shadow); backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px); }
+  h2 { font-family:var(--head); font-size:19px; margin:0 0 4px; letter-spacing:-.3px; font-weight:700; }
+  h3 { font-family:var(--head); font-weight:700; }
+  .sub { font-size:13px; color:var(--muted); margin:0 0 14px; }
+  @media (min-height:1000px) and (min-width:1100px) { .controls { position:sticky; top:8px; z-index:20; background:rgba(14,19,42,.92); } }
+  .row { display:flex; gap:12px; flex-wrap:wrap; align-items:end; }
+  label { font-size:12px; color:var(--muted); display:flex; flex-direction:column; gap:5px; font-weight:600; }
+  input, select, button { font:inherit; font-size:14px; padding:10px 12px; border:1px solid var(--line); border-radius:12px; background:rgba(255,255,255,.06); color:var(--ink); }
+  select option { background:#121833; color:var(--ink); }
+  input:focus, select:focus { outline:2px solid rgba(139,108,255,.6); border-color:var(--violet); }
+  button { background:linear-gradient(90deg,#8b6cff,#5b8cff); color:#fff; border:none; cursor:pointer; font-weight:700; padding:11px 20px; box-shadow:0 6px 20px rgba(139,108,255,.35); transition:transform .1s, box-shadow .2s; }
+  button:hover { transform:translateY(-1px); box-shadow:0 10px 26px rgba(139,108,255,.45); } button:active { transform:none; }
+  button:disabled { background:#3a4266; cursor:wait; box-shadow:none; }
+  .whatif { margin-top:14px; padding-top:14px; border-top:1px dashed var(--line); }
+  .whatif label.chk { flex-direction:row; align-items:center; gap:7px; background:rgba(255,255,255,.05); border:1px solid var(--line); padding:9px 12px; border-radius:12px; cursor:pointer; color:var(--ink); }
+  .whatif label.chk:hover { border-color:rgba(139,108,255,.5); }
+  input[type=checkbox] { accent-color:#8b6cff; width:16px; height:16px; }
+  #specialDay { display:none; margin-top:14px; padding:12px 16px; border-radius:14px; background:linear-gradient(90deg,rgba(255,181,71,.18),rgba(255,93,160,.14)); border:1px solid rgba(255,181,71,.35); font-weight:600; font-size:14px; }
+  .chips { display:flex; gap:8px; flex-wrap:wrap; margin-top:12px; align-items:center; }
+  .chip { box-shadow:none; font-size:12px; padding:7px 11px; border-radius:99px; background:rgba(139,108,255,.14); color:#d6ccff; cursor:pointer; border:1px solid rgba(139,108,255,.3); font-weight:600; transition:background .2s; }
+  .chip:hover { background:rgba(139,108,255,.3); box-shadow:none; }
+  .kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:12px; }
+  .kpi { background:rgba(255,255,255,.04); border:1px solid var(--line); border-radius:16px; padding:16px; }
+  .kpi .v { font-family:var(--head); font-size:30px; font-weight:800; letter-spacing:-.8px; margin-top:4px; } .kpi .l { font-size:12px; color:var(--muted); font-weight:600; }
+  .badge { display:inline-block; padding:5px 16px; border-radius:99px; font-weight:800; color:#fff; font-size:15px; letter-spacing:.5px; }
+  .HIGH { background:linear-gradient(90deg,#ff5d6c,#ff8a5c); box-shadow:0 0 22px rgba(255,93,108,.45); } .NORMAL { background:linear-gradient(90deg,#ffb547,#ffd36e); color:#3a2500; } .LOW { background:linear-gradient(90deg,#34d399,#2dd4bf); color:#04281d; }
+  .alert { border-left:4px solid var(--red); background:rgba(255,93,108,.10); padding:12px 14px; border-radius:0 12px 12px 0; margin:8px 0; font-size:14px; }
+  .alert.ok { border-color:var(--green); background:rgba(52,211,153,.10); }
+  .alert.warn { border-color:var(--amber); background:rgba(255,181,71,.10); }
+  table { width:100%; border-collapse:collapse; font-size:14px; }
+  th, td { text-align:left; padding:10px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { color:var(--muted); font-weight:700; font-size:11px; text-transform:uppercase; letter-spacing:.6px; background:#141a38; position:sticky; top:0; }
+  #items tr:not(:first-child) { cursor:pointer; } #items tr:not(:first-child):hover { background:rgba(139,108,255,.10); }
+  tr.sel { background:rgba(139,108,255,.18) !important; }
+  #items span[role=button]:focus-visible, button:focus-visible, a:focus-visible { outline:2px solid #ffcf7a; outline-offset:2px; border-radius:6px; }
+  .scroll { overflow-x:auto; } .tall { max-height:520px; overflow:auto; }
+  .why { font-size:12px; color:var(--muted); } td.why { min-width:230px; }
+  .good { color:var(--green); font-weight:700; } .bad { color:var(--red); font-weight:700; }
+  .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:18px; }
+  .grid2 > .card { margin-bottom:0; } .gap { height:18px; }
+  .grid2 > * { min-width:0; } .chart canvas { max-width:100%; }
+  @media (max-width:860px) { .grid2 { grid-template-columns:1fr; } .chart.items { height:560px; } }
+  .chart { position:relative; height:340px; } .chart.big { height:420px; } .chart.items { height:620px; } .chart.small { height:260px; }
+  .hint { font-size:12px; color:#c4b5ff; font-weight:600; }
+  .flash { animation: flash 0.9s; }
+  @keyframes flash { from { box-shadow:0 0 0 2px rgba(139,108,255,.7), var(--shadow); } to { box-shadow:var(--shadow); } }
+  ul { margin:0; padding-left:18px; } li { margin:6px 0; font-size:14px; color:#cdd3ee; }
+  #itemDetail { display:none; border:1px solid rgba(139,108,255,.5); box-shadow:0 0 30px rgba(139,108,255,.2); }
+  .close { float:right; background:rgba(255,255,255,.08); color:var(--ink); box-shadow:none; padding:7px 14px; }
+  code { background:rgba(255,255,255,.08); padding:1px 6px; border-radius:6px; }
+  input[type=file] { padding:8px; font-size:13px; }
+  footer { text-align:center; color:var(--muted); font-size:13px; padding:10px 20px 34px; }
+  @keyframes float { 0%,100% { transform:translateY(0); } 50% { transform:translateY(-4px); } }
+  @media (prefers-reduced-motion: no-preference) { .orb { animation: float 4s ease-in-out infinite; } }
+</style>
+<link rel="stylesheet" href="effects.css?v=27">
+<script src="effects.js?v=27"></script>
+</head>
+<body>
+<div class="topbar">
+  <a class="brand" href="index.html?v=27">
+    <svg class="orb" width="40" height="40" viewBox="0 0 40 40" aria-hidden="true">
+      <defs><radialGradient id="og" cx="35%" cy="30%" r="75%"><stop offset="0%" stop-color="#ffe3a3"/><stop offset="45%" stop-color="#a993ff"/><stop offset="100%" stop-color="#3b2a8f"/></radialGradient></defs>
+      <circle cx="20" cy="18" r="14" fill="url(#og)"/>
+      <circle cx="15" cy="13" r="3.5" fill="#fff" opacity=".55"/>
+      <path d="M9 31h22l-3 5H12z" fill="#ffb547"/>
+    </svg>
+    <b>Kitchen<span>Oracle</span></b>
+  </a>
+  <nav class="nav">
+    <a class="pill" href="#plan">🔮 Forecast</a>
+    <a class="pill" href="#proof">✅ Proof</a>
+    <a class="pill" href="architecture.html?v=27">🏗️ How it works</a>
+    <span class="pill" id="dataPill">Loading data…</span>
+  </nav>
+</div>
+<section class="hero">
+  <div>
+    <span class="eyebrow">🍔 Quick-service restaurant demand planner</span>
+    <h1>See the rush <span class="grad">before it arrives.</span></h1>
+    <p>KitchenOracle learns from past orders, holidays, festivals and promotions to predict busy periods and tell your staff exactly what to cook, and how much. It runs fully in your browser: no keys, no login, no backend.</p>
+    <div class="cta"><a class="btn-cta" href="#plan">Start forecasting →</a><a class="btn-ghost" href="architecture.html?v=27">See how it works</a></div>
+  </div>
+  <div class="hero-orb" aria-hidden="true"></div>
+  <div class="stats">
+    <div class="stat hl"><div class="n" id="hWaste">…</div><div class="t" id="hWasteT">less food wasted</div></div>
+    <div class="stat"><div class="n" id="hShort" style="color:#ffcf7a">…</div><div class="t" id="hShortT">of orders ran short</div></div>
+    <div class="stat wide"><div class="n" id="hAcc">…</div><div class="t" id="hAccT">accuracy on total orders</div></div>
+    <div class="stat"><div class="n" id="hItems">…</div><div class="t">items on the menu</div></div>
+    <div class="stat"><div class="n" id="hDays">…</div><div class="t">days of order history learned</div></div>
+    <p id="sampleTag">⚠️ These scores come from <b>made-up sample data</b> for an imaginary restaurant. They show how the app works, not savings in a real kitchen. <a href="#own">Try your own data</a></p>
+  </div>
+</section>
+<div class="ribbon" aria-hidden="true"><div><span>🌅 Breakfast</span><span>🍛 Lunch</span><span>☕ Evening</span><span>🌙 Dinner</span><span>🪔 Festivals</span><span>🎉 Promotions</span><span>🏏 Local events</span><span>🍂 Seasons</span></div></div>
+<main>
+  <div class="card controls" id="plan">
+    <h2>1. Choose an upcoming time period</h2>
+    <div class="row" style="margin-top:10px">
+      <label>Date <input type="date" id="date"></label>
+      <label>Time period
+        <select id="period"><option>Lunch</option></select>
+      </label>
+      <label>Safety level (waste ↔ shortage)
+        <select id="safety">
+          <option value="0.3">Lean: least waste</option>
+          <option value="0.5" selected>Balanced</option>
+          <option value="0.8">Safe: fewer shortages</option>
+          <option value="1.2">Very safe: fewest shortages</option>
+        </select>
+      </label>
+      <button id="go" disabled>Loading data…</button>
+      <span id="status" class="why" style="color:#34d399;font-weight:700"></span>
+      <span id="calInfo" class="why"></span>
+    </div>
+    <div id="specialDay"></div>
+    <div class="chips" id="upcoming"></div>
+    <div class="row whatif" style="align-items:center">
+      <b style="font-size:14px">🧪 What-if simulation:</b>
+      <label class="chk"><input type="checkbox" id="wHol"> Make it a holiday</label>
+      <label class="chk"><input type="checkbox" id="wFes"> Festival</label>
+      <label class="chk"><input type="checkbox" id="wEvt"> Local event</label>
+      <label>Run a promotion on <select id="wPromo"><option value="">(none)</option></select></label>
+      <label>Extra demand % <input type="number" id="wExtra" value="0" step="5" min="-90" max="500" style="width:90px"></label>
+    </div>
+  </div>
+
+  <div class="card" id="alerts"></div>
+
+  <div class="card">
+    <h2>2. Prediction</h2>
+    <p class="sub">Expected demand for the chosen date and time period.</p>
+    <div class="kpis" id="kpis"></div>
+    <p id="reason" class="why"></p>
+  </div>
+
+  <div class="grid2">
+    <div class="card">
+      <h2>📊 Demand across the day</h2>
+      <p class="sub">Expected items per time period on this date. <span class="hint">Click a bar to open that period.</span></p>
+      <div class="chart"><canvas id="dayChart"></canvas></div>
+    </div>
+    <div class="card">
+      <h2>⏰ When is the rush inside this period?</h2>
+      <p class="sub">Items ordered per half-hour on an average day. The red bar is the usual peak. <span id="slotNote" style="display:none">Your orders file has no Time column, so this chart is empty.</span></p>
+      <div class="chart"><canvas id="slotChart"></canvas></div>
+    </div>
+  </div>
+  <div class="gap"></div>
+
+  <div class="card">
+    <h2>📅 14-day outlook</h2>
+    <p class="sub">Expected items per day, starting from your chosen date, split by time period. Holidays, festivals and events are marked. <span class="hint">Click a day to plan for it.</span></p>
+    <div class="chart big"><canvas id="outlookChart"></canvas></div>
+  </div>
+
+  <div class="card">
+    <h2>3. What to prepare (item by item)</h2>
+    <p class="sub">🔥 = a top 3 seller, or a popular item at least 25% above normal. <span class="hint">Click any row or bar to see that item's history.</span></p>
+    <div class="scroll tall"><table id="items"></table></div>
+  </div>
+
+  <div class="card" id="itemDetail">
+    <button class="close" id="closeItem">✕ Close</button>
+    <h2 id="itemTitle">Item</h2>
+    <p class="sub" id="itemSub"></p>
+    <div class="chart"><canvas id="itemHist"></canvas></div>
+  </div>
+
+  <div class="card">
+    <h2>Predicted demand vs staff's usual preparation</h2>
+    <p class="sub">Hover for exact numbers. Click legend items to hide/show a series. <span class="hint">Click a bar to see that item's history.</span></p>
+    <div class="chart items"><canvas id="itemChart"></canvas></div>
+  </div>
+
+  <div class="card" id="actualCard" style="display:none">
+    <h2>📅 Prediction vs what actually happened (this date)</h2>
+    <p id="actualSum"></p>
+    <div class="scroll"><table id="actual"></table></div>
+  </div>
+
+  <div class="grid2">
+    <div class="card">
+      <h2>🗑️ Wastage by item (history)</h2>
+      <p class="sub">Share of prepared food that was thrown away. Red = worst 25%.</p>
+      <div class="chart items"><canvas id="wasteChart"></canvas></div>
+    </div>
+    <div class="card"><h2>⚠️ Items that are most wasted</h2><p class="sub">Units thrown away, and the worst period.</p><div class="scroll tall"><table id="waste"></table></div></div>
+  </div>
+  <div class="gap"></div>
+
+  <div class="card">
+    <h2 id="proof">4. Proof: our recommendation vs what actually happened (test data)</h2>
+    <p class="why" id="btInfo"></p>
+    <div id="proofBody">
+    <div class="kpis" id="btKpis"></div>
+    <div class="gap"></div>
+    <div class="grid2">
+      <div><h3 style="font-size:15px;margin:0 0 8px">Daily mistakes (units wasted + short)</h3><div class="chart"><canvas id="btChart"></canvas></div></div>
+      <div><h3 style="font-size:15px;margin:0 0 8px">Daily orders: predicted vs actual</h3><div class="chart"><canvas id="btOrders"></canvas></div></div>
+    </div>
+    <h3 style="font-size:15px;margin-top:20px">The trade-off: less waste means more shortages</h3>
+    <p class="why">Every plan was scored on the same test days. ▶ marks your chosen safety level. "Simple average" is the plain weekday/weekend average with the same buffer as your chosen level. Don't judge by total mistakes alone: a plan that cooks less wastes less, but runs out more often.</p>
+    <p class="why" id="btGuess" style="font-weight:700"></p>
+    <div class="scroll"><table id="btPlans"></table></div>
+    <h3 style="font-size:15px;margin-top:20px">Results by type of period</h3>
+    <div class="scroll"><table id="btTable"></table></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2 id="own">Use your own data (optional)</h2>
+    <p class="why">Upload 3 CSV files. The app checks them, then learns from them. Your files stay in your browser and are never sent anywhere.</p>
+    <div class="row">
+      <label>orders.csv <input type="file" id="fOrders" accept=".csv"></label>
+      <label>menu_preparation.csv <input type="file" id="fPrep" accept=".csv"></label>
+      <label>calendar.csv <input type="file" id="fCal" accept=".csv"></label>
+      <button id="loadFiles">Load my files</button>
+    </div>
+    <div id="uploadMsg" role="status" style="display:none"></div>
+    <details style="margin-top:12px"><summary style="cursor:pointer;font-weight:700;font-size:14px">What should be inside each file?</summary>
+      <ul style="margin-top:8px">
+        <li><b>orders.csv</b> needs: Date, Time_Period, Menu_Item. Useful extras: Quantity_Ordered, Time, Item_Category, Order_Channel.</li>
+        <li><b>menu_preparation.csv</b> needs: Date, Time_Period, Menu_Item, Quantity_Prepared. Useful extras: Unsold_Quantity, Quantity_Sold, Preparation_Time_Minutes.</li>
+        <li><b>calendar.csv</b> needs: Date. Useful extras: Is_Holiday, Festival, Promotion_Active, Local_Event.</li>
+        <li>Item and period names must be spelled the same in both files. Dates like 2026-12-25 are safest; 25-12-2026 and 25/12/2026 also work.</li>
+        <li>You need at least 14 days of orders, and 56 days before the app can test itself.</li>
+      </ul>
+    </details>
+    <p class="why" id="dataInfo"></p>
+  </div>
+
+  <div class="card">
+    <h2>How the numbers are worked out</h2>
+    <ul>
+      <li>Shortage = demand above what was prepared. Wastage = prepared but not sold (Unsold_Quantity).</li>
+      <li>Weekday/weekend, holiday, festival, promotion, local event and month-of-year (season) effects are <b>learned from history</b>, not guessed.</li>
+      <li><b>Future dates</b> (after the calendar file ends) use a built-in calendar of important dates up to 2030. Republic Day, Independence Day and Christmas count as holidays; Diwali and Holi count as holiday + festival, the same as in the sample data. Other days (New Year's Eve, Valentine's Day…) are shown for information but get no boost, because the sample data shows no extra demand on them. Use what-if to add one.</li>
+      <li>Diwali and Holi dates follow the published Indian calendar (they change every year).</li>
+      <li>Unusual one-off values are ignored when calculating "normal" demand.</li>
+      <li>The latest days (up to 60, at most a quarter of the history) are kept aside as <b>test data</b>. The tested model never learns from them. The forecast for new dates then learns from all days.</li>
+      <li>Preparation time is per batch. Items with 8+ minutes should be started first in a rush.</li>
+      <li>What-if switches change only the prediction on screen, never the data.</li>
+    </ul>
+    <div id="sampleNotes">
+      <h3 style="font-size:15px;margin:18px 0 8px">About the sample data</h3>
+      <ul>
+        <li><b>It is made up.</b> A small program invented an imaginary Indian restaurant: 16 menu items, 4 periods (Breakfast 7–11, Lunch 11–15, Evening 15–19, Dinner 19–23), from 1 Dec 2024 to 23 Dec 2026.</li>
+        <li>Weekends, festivals, promotions, events and seasons were given fixed effects, plus random ups and downs.</li>
+        <li>The pretend staff cook the average of the last 4 same weekdays plus 20%.</li>
+        <li>Because the rules were invented, the scores say nothing about a real kitchen.</li>
+      </ul>
+    </div>
+  </div>
+</main>
+<footer>🔮 KitchenOracle · Runs 100% in your browser</footer>
+<script src="app.js?v=27"></script>
+</body>
+</html>
